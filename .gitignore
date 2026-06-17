@@ -15,6 +15,10 @@ output/
 # Scraping debug artifact
 debug.html
 
+# Claude Code
+CLAUDE.md
+.claude/
+
 # IDE
 .idea/
 .vscode/
