@@ -244,3 +244,161 @@ def run_technical_analysis(df, nation):
         plot_position_heatmap(df, nation),
     ]
     return paths
+
+
+# ---------------------------------------------------------------------------
+# Analysis 3 — Main nation vs rival nations comparison
+# ---------------------------------------------------------------------------
+
+def _nation_palette(nations, main_nation):
+    """Return a color dict: main nation in a strong color, rivals in muted tones."""
+    base = sns.color_palette("deep", len(nations))
+    colors = {}
+    rival_colors = iter(c for c in base if c != base[0])
+    for nation in nations:
+        colors[nation] = base[0] if nation == main_nation else next(rival_colors)
+    return colors
+
+
+def plot_nation_attributes(df, main_nation, comparison_nations):
+    """Grouped bar chart: average PAC/SHO/PAS/DRI/DEF/PHY per nation."""
+    import pandas as pd
+    nations = [main_nation] + comparison_nations
+    data = df[df["Nation"].isin(nations)]
+    summary = (
+        data.groupby("Nation")[MAIN_STATS]
+        .mean()
+        .reset_index()
+        .melt(id_vars="Nation", var_name="Stat", value_name="Average")
+    )
+    summary["Stat"] = pd.Categorical(summary["Stat"], categories=MAIN_STATS, ordered=True)
+    summary = summary.sort_values("Stat")
+
+    palette = _nation_palette(nations, main_nation)
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    sns.barplot(data=summary, x="Stat", y="Average", hue="Nation",
+                palette=palette, ax=ax)
+
+    for container in ax.containers:
+        ax.bar_label(container, fmt="%.1f", padding=2, fontsize=7, fontweight="bold")
+
+    ax.set_title(f"{main_nation} vs Rivals — Average Attributes Comparison")
+    ax.set_xlabel("Attribute")
+    ax.set_ylabel("Average Value")
+    ax.set_ylim(0, 105)
+    ax.legend(title="Nation", bbox_to_anchor=(1.01, 1), loc="upper left")
+
+    plt.tight_layout()
+    return _save(fig, main_nation, "nation_attributes_comparison")
+
+
+def plot_nation_radar(df, main_nation, comparison_nations):
+    """Overlapping radar chart: one line per nation across MAIN_STATS."""
+    nations = [main_nation] + comparison_nations
+    data = df[df["Nation"].isin(nations)]
+    palette = _nation_palette(nations, main_nation)
+
+    angles = np.linspace(0, 2 * np.pi, len(MAIN_STATS), endpoint=False).tolist()
+    angles += angles[:1]
+
+    fig, ax = plt.subplots(figsize=(8, 8), subplot_kw={"projection": "polar"})
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_xticks(angles[:-1])
+    ax.set_xticklabels(MAIN_STATS, fontsize=11, fontweight="bold")
+    ax.set_ylim(0, 100)
+    ax.set_yticks([20, 40, 60, 80, 100])
+    ax.set_yticklabels(["20", "40", "60", "80", "100"], fontsize=7, color="grey")
+
+    for nation in nations:
+        subset = data[data["Nation"] == nation][MAIN_STATS].mean()
+        values = subset.tolist() + subset.tolist()[:1]
+        color = palette[nation]
+        lw = 3 if nation == main_nation else 1.5
+        ax.plot(angles, values, color=color, linewidth=lw, label=nation)
+        ax.fill(angles, values, color=color, alpha=0.08)
+
+    ax.set_title("Nations — Attribute Radar Comparison",
+                 fontsize=14, fontweight="bold", pad=20)
+    ax.legend(loc="upper right", bbox_to_anchor=(1.35, 1.15), fontsize=10)
+
+    plt.tight_layout()
+    return _save(fig, main_nation, "nation_radar_comparison")
+
+
+def plot_top_players_by_nation(df, main_nation, comparison_nations, top_n=5):
+    """Horizontal bars: top N players by OVR for each nation, shown side by side."""
+    nations = [main_nation] + comparison_nations
+    palette = _nation_palette(nations, main_nation)
+
+    fig, axes = plt.subplots(1, len(nations), figsize=(5 * len(nations), 6),
+                             sharey=False)
+    if len(nations) == 1:
+        axes = [axes]
+
+    fig.suptitle(f"Top {top_n} Players by OVR per Nation",
+                 fontsize=14, fontweight="bold")
+
+    for ax, nation in zip(axes, nations):
+        top = (
+            df[df["Nation"] == nation]
+            .sort_values("OVR", ascending=False)
+            .head(top_n)
+        )
+        color = palette[nation]
+        bars = ax.barh(top["Name"], top["OVR"], color=color)
+        ax.bar_label(bars, padding=3, fontsize=9, fontweight="bold")
+        ax.set_title(nation, fontsize=11, fontweight="bold", color=color)
+        ax.set_xlim(60, 100)
+        ax.invert_yaxis()
+        ax.set_xlabel("OVR")
+        ax.tick_params(axis="y", labelsize=9)
+
+    plt.tight_layout()
+    return _save(fig, main_nation, "top_players_by_nation")
+
+
+def plot_ovr_defense_vs_attack(df, main_nation, comparison_nations):
+    """Grouped bar chart: average OVR of Defense vs Attack players per nation."""
+    import pandas as pd
+    nations = [main_nation] + comparison_nations
+    data = df[df["Nation"].isin(nations)]
+
+    summary = (
+        data.groupby(["Nation", "Category"])["OVR"]
+        .mean()
+        .reset_index()
+    )
+    # Preserve nation order: main nation first
+    summary["Nation"] = pd.Categorical(summary["Nation"], categories=nations, ordered=True)
+    summary = summary.sort_values("Nation")
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    sns.barplot(data=summary, x="Nation", y="OVR", hue="Category",
+                palette={"Defense": "steelblue", "Attack": "tomato"}, ax=ax)
+
+    for container in ax.containers:
+        ax.bar_label(container, fmt="%.1f", padding=3, fontsize=9, fontweight="bold")
+
+    ax.set_title("Defense vs Attack Average OVR by Nation")
+    ax.set_xlabel("")
+    ax.set_ylabel("Average OVR")
+    ax.set_ylim(60, 90)
+    ax.legend(title="Category")
+    ax.tick_params(axis="x", labelsize=10)
+
+    plt.tight_layout()
+    return _save(fig, main_nation, "ovr_defense_vs_attack")
+
+
+def run_nation_comparison(df, main_nation, comparison_nations):
+    """Analysis 3 — all nations comparison charts."""
+    setup_style()
+    paths = [
+        plot_nation_attributes(df, main_nation, comparison_nations),
+        plot_nation_radar(df, main_nation, comparison_nations),
+        plot_top_players_by_nation(df, main_nation, comparison_nations),
+        plot_ovr_defense_vs_attack(df, main_nation, comparison_nations),
+    ]
+    return paths

@@ -135,3 +135,9 @@ chart_paths = analysis.run_technical_analysis(df_final, MAIN_NATION)
 for path in chart_paths:
     print(f"  Chart saved: {path}")
 
+# --- Analysis 3: Nation comparison ---
+print(f"\n=== Analysis 3: {MAIN_NATION} vs rivals ===")
+chart_paths = analysis.run_nation_comparison(df_final, MAIN_NATION, COMPARISON_NATIONS)
+for path in chart_paths:
+    print(f"  Chart saved: {path}")
+
