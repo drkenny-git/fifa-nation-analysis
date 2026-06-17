@@ -250,13 +250,15 @@ def run_technical_analysis(df, nation):
 # Analysis 3 — Main nation vs rival nations comparison
 # ---------------------------------------------------------------------------
 
+MAIN_NATION_COLOR = "#F5A623"   # vivid amber — stands out against all rival palettes
+RIVAL_PALETTE = "muted"
+
 def _nation_palette(nations, main_nation):
-    """Return a color dict: main nation in a strong color, rivals in muted tones."""
-    base = sns.color_palette("deep", len(nations))
-    colors = {}
-    rival_colors = iter(c for c in base if c != base[0])
-    for nation in nations:
-        colors[nation] = base[0] if nation == main_nation else next(rival_colors)
+    """Return a color dict: main nation in amber, rivals in muted tones."""
+    rivals = [n for n in nations if n != main_nation]
+    rival_colors = sns.color_palette(RIVAL_PALETTE, len(rivals))
+    colors = {nation: color for nation, color in zip(rivals, rival_colors)}
+    colors[main_nation] = MAIN_NATION_COLOR
     return colors
 
 
