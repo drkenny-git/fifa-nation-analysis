@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Data — download the Kaggle dataset manually; generated file is reproducible
+data/male_players.csv
+data/nations_updated.csv
+
+# Generated output
+output/
+
+# Scraping debug artifact
+debug.html
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
