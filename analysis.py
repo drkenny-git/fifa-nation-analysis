@@ -219,7 +219,7 @@ def plot_position_heatmap(df, nation):
     pivot = pivot.loc[ordered]
 
     fig, ax = plt.subplots(figsize=(10, max(5, 0.55 * len(pivot))))
-    sns.heatmap(pivot, annot=True, fmt=".1f", cmap="YlOrRd",
+    sns.heatmap(pivot, annot=True, fmt=".1f", cmap="Blues",
                 linewidths=0.5, linecolor="white",
                 vmin=40, vmax=90,
                 cbar_kws={"label": "Average Value"},
