@@ -2,6 +2,7 @@ import pandas as pd
 import os
 from scraper import scrape_player
 import analysis
+import report
 
 # --- Configuration (edit here to change the analysis) ---
 CSV_PATH = "data/male_players.csv"
@@ -125,19 +126,29 @@ print(df_final.groupby(['Nation', 'Category'])['Name'].count().unstack())
 
 # --- Analysis 1: Main nation squad overview ---
 print(f"\n=== Analysis 1: {MAIN_NATION} squad overview ===")
-chart_paths = analysis.run_squad_overview(df_final, MAIN_NATION, top_n=10)
-for path in chart_paths:
+overview_charts = analysis.run_squad_overview(df_final, MAIN_NATION, top_n=10)
+for path in overview_charts:
     print(f"  Chart saved: {path}")
 
 # --- Analysis 2: Technical profile by position and category ---
 print(f"\n=== Analysis 2: {MAIN_NATION} technical profile ===")
-chart_paths = analysis.run_technical_analysis(df_final, MAIN_NATION)
-for path in chart_paths:
+technical_charts = analysis.run_technical_analysis(df_final, MAIN_NATION)
+for path in technical_charts:
     print(f"  Chart saved: {path}")
 
 # --- Analysis 3: Nation comparison ---
 print(f"\n=== Analysis 3: {MAIN_NATION} vs rivals ===")
-chart_paths = analysis.run_nation_comparison(df_final, MAIN_NATION, COMPARISON_NATIONS)
-for path in chart_paths:
+comparison_charts = analysis.run_nation_comparison(df_final, MAIN_NATION, COMPARISON_NATIONS)
+for path in comparison_charts:
     print(f"  Chart saved: {path}")
+
+# --- Excel report ---
+print(f"\n=== Generating Excel report ===")
+charts = {
+    "overview":    overview_charts,
+    "technical":   technical_charts,
+    "comparison":  comparison_charts,
+}
+report_path = report.generate_report(df_final, MAIN_NATION, COMPARISON_NATIONS, charts)
+print(f"  Report saved: {report_path}")
 
