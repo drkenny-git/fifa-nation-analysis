@@ -54,11 +54,17 @@ def _title_cell(ws, row, text, size=18):
     ws.row_dimensions[row].height = int(size * 2.2)
 
 
-def _section(ws, row, text):
+def _section(ws, row, text, merge_to=None):
     """Amber section label. Returns next content row."""
     cell = ws.cell(row=row, column=1, value=f"  {text}")
     _style(cell, bold=True, size=11, fg=_NAVY, bg=_AMBER,
            align_h="left", border=_OUTER_BDR)
+    if merge_to:
+        for col in range(2, merge_to + 1):
+            c = ws.cell(row=row, column=col, value="")
+            c.fill = PatternFill("solid", fgColor=_AMBER)
+        ws.merge_cells(start_row=row, start_column=1,
+                       end_row=row, end_column=merge_to)
     ws.row_dimensions[row].height = 22
     return row + 2
 
@@ -197,7 +203,7 @@ def _squad_overview(wb, df, main_nation, chart_paths):
     rows_data = [list(r) for r in top10.itertuples(index=False)]
     row = _table(ws, row, 1,
                  ["Name", "Position", "OVR", "Age", "Team", "League"],
-                 rows_data, col_widths=[26, 11, 8, 8, 26, 28])
+                 rows_data, col_widths=[27, 11, 8, 8, 26, 28])
     ws.row_dimensions[row].height = 12
 
     # Chart: age distribution
@@ -227,13 +233,13 @@ def _technical_profile(wb, df, main_nation, chart_paths):
     row = 4
 
     # Chart: radar
-    row = _section(ws, row, "ATTRIBUTE RADAR — DEFENSE VS ATTACK")
+    row = _section(ws, row, "ATTRIBUTE RADAR — DEFENSE VS ATTACK", merge_to=5)
     if len(chart_paths) > 0:
         _chart(ws, chart_paths[0], f"A{row}", _CWW, _CH)
         row += _chart_rows(_CH)
 
     # Data table: avg stats by category
-    row = _section(ws, row, "AVERAGE ATTRIBUTES BY CATEGORY")
+    row = _section(ws, row, "AVERAGE ATTRIBUTES BY CATEGORY", merge_to=5)
     avg = (df[df["Nation"] == main_nation]
            .groupby("Category")[MAIN_STATS].mean().round(1))
     headers = ["Category"] + MAIN_STATS
@@ -244,13 +250,13 @@ def _technical_profile(wb, df, main_nation, chart_paths):
     ws.row_dimensions[row].height = 12
 
     # Chart: attributes bar chart
-    row = _section(ws, row + 1, "ATTRIBUTES COMPARISON — DEFENSE VS ATTACK")
+    row = _section(ws, row + 1, "ATTRIBUTES COMPARISON — DEFENSE VS ATTACK", merge_to=5)
     if len(chart_paths) > 1:
         _chart(ws, chart_paths[1], f"A{row}", _CW, _CH)
         row += _chart_rows(_CH)
 
     # Chart: position heatmap
-    row = _section(ws, row, "ATTRIBUTE HEATMAP BY POSITION")
+    row = _section(ws, row, "ATTRIBUTE HEATMAP BY POSITION", merge_to=5)
     if len(chart_paths) > 2:
         _chart(ws, chart_paths[2], f"A{row}", _CW, _CH)
 
@@ -271,8 +277,11 @@ def _nation_comparison(wb, df, main_nation, comparison_nations, chart_paths):
     row = 4
     nations = [main_nation] + comparison_nations
 
+    _CWS_X = int(_CWS * 1.2)   # radar width ×1.2
+    _CWW_X = int(_CWW * 1.2)   # top players width ×1.2
+
     # Data table: avg stats by nation
-    row = _section(ws, row, "AVERAGE ATTRIBUTES BY NATION")
+    row = _section(ws, row, "AVERAGE ATTRIBUTES BY NATION", merge_to=3)
     avg = (df[df["Nation"].isin(nations)]
            .groupby("Nation")[MAIN_STATS].mean().round(1))
     idx = [n for n in nations if n in avg.index]
@@ -283,25 +292,25 @@ def _nation_comparison(wb, df, main_nation, comparison_nations, chart_paths):
     ws.row_dimensions[row].height = 12
 
     # Chart: nation attributes comparison
-    row = _section(ws, row + 1, "ATTRIBUTE COMPARISON BY NATION")
+    row = _section(ws, row + 1, "ATTRIBUTE COMPARISON BY NATION", merge_to=3)
     if len(chart_paths) > 0:
         _chart(ws, chart_paths[0], f"A{row}", _CWW, _CH)
         row += _chart_rows(_CH)
 
     # Chart: radar overlay
-    row = _section(ws, row, "RADAR — ALL NATIONS OVERLAID")
+    row = _section(ws, row, "RADAR — ALL NATIONS OVERLAID", merge_to=3)
     if len(chart_paths) > 1:
-        _chart(ws, chart_paths[1], f"A{row}", _CWS, _CHS)
+        _chart(ws, chart_paths[1], f"A{row}", _CWS_X, _CHS)
         row += _chart_rows(_CHS)
 
     # Chart: top players
-    row = _section(ws, row, "TOP PLAYERS BY NATION")
+    row = _section(ws, row, "TOP PLAYERS BY NATION", merge_to=3)
     if len(chart_paths) > 2:
-        _chart(ws, chart_paths[2], f"A{row}", _CWW, _CH)
+        _chart(ws, chart_paths[2], f"A{row}", _CWW_X, _CH)
         row += _chart_rows(_CH)
 
     # Chart: defense vs attack OVR
-    row = _section(ws, row, "DEFENSE VS ATTACK — AVERAGE OVR BY NATION")
+    row = _section(ws, row, "DEFENSE VS ATTACK — AVERAGE OVR BY NATION", merge_to=3)
     if len(chart_paths) > 3:
         _chart(ws, chart_paths[3], f"A{row}", _CW, _CH)
 
