@@ -203,7 +203,7 @@ def _squad_overview(wb, df, main_nation, chart_paths):
     rows_data = [list(r) for r in top10.itertuples(index=False)]
     row = _table(ws, row, 1,
                  ["Name", "Position", "OVR", "Age", "Team", "League"],
-                 rows_data, col_widths=[27, 11, 8, 8, 26, 28])
+                 rows_data, col_widths=[30, 11, 8, 8, 26, 28])
     ws.row_dimensions[row].height = 12
 
     # Chart: age distribution
