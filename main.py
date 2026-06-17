@@ -107,13 +107,10 @@ print(f"Columns ({len(df_final.columns)}): {list(df_final.columns)}")
 
 
 # --- Position category mapping ---
-DEFENSIVE_POSITIONS = ['CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM']
-OFFENSIVE_POSITIONS = ['CM', 'CAM', 'LM', 'RM', 'ST', 'CF', 'LW', 'RW']
-
 def get_category(position):
-    if position in DEFENSIVE_POSITIONS:
+    if position in analysis.DEFENSIVE_POSITIONS:
         return 'Defense'
-    elif position in OFFENSIVE_POSITIONS:
+    elif position in analysis.OFFENSIVE_POSITIONS:
         return 'Attack'
     else:
         return None
@@ -129,6 +126,12 @@ print(df_final.groupby(['Nation', 'Category'])['Name'].count().unstack())
 # --- Analysis 1: Main nation squad overview ---
 print(f"\n=== Analysis 1: {MAIN_NATION} squad overview ===")
 chart_paths = analysis.run_squad_overview(df_final, MAIN_NATION, top_n=10)
+for path in chart_paths:
+    print(f"  Chart saved: {path}")
+
+# --- Analysis 2: Technical profile by position and category ---
+print(f"\n=== Analysis 2: {MAIN_NATION} technical profile ===")
+chart_paths = analysis.run_technical_analysis(df_final, MAIN_NATION)
 for path in chart_paths:
     print(f"  Chart saved: {path}")
 
