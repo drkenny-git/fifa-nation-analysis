@@ -26,8 +26,8 @@ _OUTER_BDR = Border(left=_MED,  right=_MED,  top=_MED,   bottom=_MED)
 OUTPUT_PATH = "output/report.xlsx"
 
 # Chart display sizes (pixels)
-_CW = 900;  _CH = 570       # standard landscape
-_CWW = 1080; _CHW = 570     # wide landscape
+_CW  = 900;  _CH  = 570     # standard landscape
+_CWW = 1080                 # wide landscape (shares _CH height)
 _CWS = 650;  _CHS = 650     # square (radar)
 
 def _chart_rows(h):

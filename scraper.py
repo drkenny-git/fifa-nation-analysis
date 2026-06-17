@@ -2,8 +2,8 @@ from playwright.sync_api import sync_playwright
 import re
 import time
 
-# Mapping from HTML stat names to CSV column names (main stats only)
-MAIN_STATS = {
+# Mapping from EA Sports HTML stat labels to CSV column names
+_STAT_LABELS = {
     "Pace": "PAC",
     "Shooting": "SHO",
     "Passing": "PAS",
@@ -54,8 +54,8 @@ def scrape_player(url):
         renamed_labels = []
         seen_mains = set()
         for label in stat_labels:
-            if label in MAIN_STATS and label not in seen_mains:
-                renamed_labels.append(MAIN_STATS[label])
+            if label in _STAT_LABELS and label not in seen_mains:
+                renamed_labels.append(_STAT_LABELS[label])
                 seen_mains.add(label)
             else:
                 renamed_labels.append(label)

@@ -1,154 +1,122 @@
-import pandas as pd
 import os
-from scraper import scrape_player
+
+import pandas as pd
+
 import analysis
 import report
+from scraper import scrape_player
 
 # --- Configuration (edit here to change the analysis) ---
-CSV_PATH = "data/male_players.csv"
+CSV_PATH    = "data/male_players.csv"
 SCRAPED_PATH = "data/nations_updated.csv"
 
-MAIN_NATION = "Ecuador"
-COMPARISON_NATIONS = ["Germany", "Côte d'Ivoire", "Curaçao"]
-
-# --- Scraping configuration ---
-# Set to True to scrape updated FC26 stats from EA Sports website
-# Set to False to use the raw Kaggle dataset as-is
+MAIN_NATION         = "Ecuador"
+COMPARISON_NATIONS  = ["Germany", "Côte d'Ivoire", "Curaçao"]
 SCRAPE_UPDATED_STATS = True
-
-# Maximum players per position per nation (takes the top N by OVR)
 MAX_PLAYERS_PER_POSITION = 4
 
-# --- Load dataset ---
-df = pd.read_csv(CSV_PATH, index_col=0)
-print(f"Total players in dataset: {len(df)}")
+COLS_TO_DROP = [
+    "Unnamed: 0", "Rank", "url", "play style",
+    "GK Diving", "GK Handling", "GK Kicking", "GK Positioning", "GK Reflexes",
+]
 
-# --- Filter selected nations (excluding goalkeepers) ---
-all_nations = [MAIN_NATION] + COMPARISON_NATIONS
 
-df_filtered = df[
-    (df['Nation'].isin(all_nations)) &
-    (df['Position'] != 'GK')
-].copy()
+# --- Pipeline steps ---
 
-# --- Keep top MAX_PLAYERS_PER_POSITION per nation per position ---
-df_filtered = (
-    df_filtered
-    .sort_values('OVR', ascending=False)
-    .groupby(['Nation', 'Position'])
-    .apply(lambda x: x.head(MAX_PLAYERS_PER_POSITION), include_groups=False)
-    .reset_index(level=['Nation', 'Position'])
-)
+def _load_and_filter(csv_path, all_nations, max_per_position):
+    df = pd.read_csv(csv_path, index_col=0)
+    print(f"Total players in dataset: {len(df)}")
 
-print(f"Players to analyze (top {MAX_PLAYERS_PER_POSITION} per position per nation): {len(df_filtered)}")
-print(df_filtered['Nation'].value_counts())
+    df = df[(df["Nation"].isin(all_nations)) & (df["Position"] != "GK")].copy()
 
-# --- Load or scrape data ---
-if not SCRAPE_UPDATED_STATS:
-    # Use raw Kaggle data directly
-    print("\nUsing raw Kaggle dataset (no scraping)")
-    df_final = df_filtered.copy()
+    df = (
+        df.sort_values("OVR", ascending=False)
+        .groupby(["Nation", "Position"])
+        .apply(lambda x: x.head(max_per_position), include_groups=False)
+        .reset_index(level=["Nation", "Position"])
+    )
+    print(f"Players selected (top {max_per_position} per position): {len(df)}")
+    return df
 
-elif os.path.exists(SCRAPED_PATH):
-    # Scraping enabled but file already exists — skip scraping
-    print("\nScraped file already exists, loading data...")
-    df_final = pd.read_csv(SCRAPED_PATH, index_col=0)
-    print(f"Players loaded: {len(df_final)}")
 
-else:
-    # Scraping enabled and no file found — run scraper
-    print("\nStarting scraping...")
+def _scrape_or_load(df_filtered, scraped_path, scrape_enabled):
+    if not scrape_enabled:
+        print("Using raw Kaggle dataset (scraping disabled)")
+        return df_filtered.copy()
+
+    if os.path.exists(scraped_path):
+        print("Scraped file found — loading from cache")
+        df = pd.read_csv(scraped_path, index_col=0)
+        print(f"Players loaded: {len(df)}")
+        return df
+
+    print(f"Starting scraping ({len(df_filtered)} players)...")
     results = []
-
-    for i, (idx, row) in enumerate(df_filtered.iterrows()):
-        print(f"[{i+1}/{len(df_filtered)}] {row['Name']} ({row['Nation']})")
+    for i, (_, row) in enumerate(df_filtered.iterrows()):
+        print(f"  [{i+1}/{len(df_filtered)}] {row['Name']} ({row['Nation']})")
         try:
-            scraped = scrape_player(row['url'])
-
-            if scraped is None:
-                # Page returned 404 — keep original CSV data unchanged
-                print(f"  404 — keeping original data")
-                data = row.to_dict()
-                data['updated'] = False
-            else:
-                # Start with original row data, then overwrite with scraped values
-                data = row.to_dict()
-                data.update(scraped)
-                data['updated'] = True
-
-        except Exception as e:
-            print(f"  Error: {e} — keeping original data")
+            scraped = scrape_player(row["url"])
             data = row.to_dict()
-            data['updated'] = False
-
+            if scraped is None:
+                print("    404 — keeping original data")
+                data["updated"] = False
+            else:
+                data.update(scraped)
+                data["updated"] = True
+        except Exception as e:
+            print(f"    Error: {e} — keeping original data")
+            data = row.to_dict()
+            data["updated"] = False
         results.append(data)
 
-    df_final = pd.DataFrame(results)
-    df_final.to_csv(SCRAPED_PATH)
-    print(f"\nSaved to {SCRAPED_PATH}")
-    print(f"Total players: {len(df_final)}")
-    print(f"Updated: {df_final['updated'].sum()} / {len(df_final)}")
-
-# --- Clean final dataframe ---
-
-# Remove any nation not in our selection (e.g. Turkey slipping through)
-df_final = df_final[df_final['Nation'].isin(all_nations)].copy()
-
-# Drop columns not needed for analysis
-COLS_TO_DROP = [
-    'Unnamed: 0', 'Rank', 'url', 'play style',
-    'GK Diving', 'GK Handling', 'GK Kicking', 'GK Positioning', 'GK Reflexes'
-]
-df_final = df_final.drop(columns=[c for c in COLS_TO_DROP if c in df_final.columns])
-
-print(f"\nAfter cleanup:")
-print(f"Total players: {len(df_final)}")
-print(f"Nations: {df_final['Nation'].value_counts().to_dict()}")
-print(f"Columns ({len(df_final.columns)}): {list(df_final.columns)}")
+    df = pd.DataFrame(results)
+    df.to_csv(scraped_path)
+    print(f"Saved to {scraped_path} — updated: {df['updated'].sum()}/{len(df)}")
+    return df
 
 
-# --- Position category mapping ---
-def get_category(position):
-    if position in analysis.DEFENSIVE_POSITIONS:
-        return 'Defense'
-    elif position in analysis.OFFENSIVE_POSITIONS:
-        return 'Attack'
-    else:
-        return None
-
-# Add category column and remove GK / unknown positions
-df_final['Category'] = df_final['Position'].apply(get_category)
-df_final = df_final[df_final['Category'].notna()].copy()
-
-print(f"\nPlayers by category:")
-print(df_final.groupby(['Nation', 'Category'])['Name'].count().unstack())
+def _clean(df, all_nations):
+    df = df[df["Nation"].isin(all_nations)].copy()
+    df = df.drop(columns=[c for c in COLS_TO_DROP if c in df.columns])
+    df["Category"] = df["Position"].apply(analysis.get_category)
+    df = df[df["Category"].notna()].copy()
+    print(f"\nPlayers by category:")
+    print(df.groupby(["Nation", "Category"])["Name"].count().unstack())
+    return df
 
 
-# --- Analysis 1: Main nation squad overview ---
-print(f"\n=== Analysis 1: {MAIN_NATION} squad overview ===")
-overview_charts = analysis.run_squad_overview(df_final, MAIN_NATION, top_n=10)
-for path in overview_charts:
-    print(f"  Chart saved: {path}")
+# --- Main ---
 
-# --- Analysis 2: Technical profile by position and category ---
-print(f"\n=== Analysis 2: {MAIN_NATION} technical profile ===")
-technical_charts = analysis.run_technical_analysis(df_final, MAIN_NATION)
-for path in technical_charts:
-    print(f"  Chart saved: {path}")
+def main():
+    all_nations = [MAIN_NATION] + COMPARISON_NATIONS
 
-# --- Analysis 3: Nation comparison ---
-print(f"\n=== Analysis 3: {MAIN_NATION} vs rivals ===")
-comparison_charts = analysis.run_nation_comparison(df_final, MAIN_NATION, COMPARISON_NATIONS)
-for path in comparison_charts:
-    print(f"  Chart saved: {path}")
+    df = _load_and_filter(CSV_PATH, all_nations, MAX_PLAYERS_PER_POSITION)
+    df = _scrape_or_load(df, SCRAPED_PATH, SCRAPE_UPDATED_STATS)
+    df = _clean(df, all_nations)
 
-# --- Excel report ---
-print(f"\n=== Generating Excel report ===")
-charts = {
-    "overview":    overview_charts,
-    "technical":   technical_charts,
-    "comparison":  comparison_charts,
-}
-report_path = report.generate_report(df_final, MAIN_NATION, COMPARISON_NATIONS, charts)
-print(f"  Report saved: {report_path}")
+    print(f"\n=== Analysis 1: {MAIN_NATION} squad overview ===")
+    overview_charts = analysis.run_squad_overview(df, MAIN_NATION, top_n=10)
+    for path in overview_charts:
+        print(f"  {path}")
 
+    print(f"\n=== Analysis 2: {MAIN_NATION} technical profile ===")
+    technical_charts = analysis.run_technical_analysis(df, MAIN_NATION)
+    for path in technical_charts:
+        print(f"  {path}")
+
+    print(f"\n=== Analysis 3: {MAIN_NATION} vs rivals ===")
+    comparison_charts = analysis.run_nation_comparison(df, MAIN_NATION, COMPARISON_NATIONS)
+    for path in comparison_charts:
+        print(f"  {path}")
+
+    print(f"\n=== Generating Excel report ===")
+    path = report.generate_report(df, MAIN_NATION, COMPARISON_NATIONS, {
+        "overview":   overview_charts,
+        "technical":  technical_charts,
+        "comparison": comparison_charts,
+    })
+    print(f"  {path}")
+
+
+if __name__ == "__main__":
+    main()

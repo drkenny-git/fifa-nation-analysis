@@ -8,6 +8,7 @@ embedded into the Excel report, so chart generation lives here (not in main.py).
 import os
 import re
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -137,6 +138,14 @@ DEFENSIVE_POSITIONS = ["CB", "LB", "RB", "LWB", "RWB", "CDM"]
 OFFENSIVE_POSITIONS = ["CM", "CAM", "LM", "RM", "ST", "CF", "LW", "RW"]
 
 
+def get_category(position):
+    if position in DEFENSIVE_POSITIONS:
+        return "Defense"
+    if position in OFFENSIVE_POSITIONS:
+        return "Attack"
+    return None
+
+
 def plot_radar_by_category(df, nation):
     """Two side-by-side radar charts: average MAIN_STATS for Defense and Attack."""
     data = df[df["Nation"] == nation]
@@ -177,7 +186,6 @@ def plot_radar_by_category(df, nation):
 
 def plot_attributes_by_category(df, nation):
     """Grouped bar chart: Defense vs Attack average for each of the 6 main stats."""
-    import pandas as pd
     data = df[df["Nation"] == nation]
     summary = (
         data.groupby("Category")[MAIN_STATS]
@@ -264,7 +272,6 @@ def _nation_palette(nations, main_nation):
 
 def plot_nation_attributes(df, main_nation, comparison_nations):
     """Grouped bar chart: average PAC/SHO/PAS/DRI/DEF/PHY per nation."""
-    import pandas as pd
     nations = [main_nation] + comparison_nations
     data = df[df["Nation"].isin(nations)]
     summary = (
@@ -363,7 +370,6 @@ def plot_top_players_by_nation(df, main_nation, comparison_nations, top_n=5):
 
 def plot_ovr_defense_vs_attack(df, main_nation, comparison_nations):
     """Grouped bar chart: average OVR of Defense vs Attack players per nation."""
-    import pandas as pd
     nations = [main_nation] + comparison_nations
     data = df[df["Nation"].isin(nations)]
 
