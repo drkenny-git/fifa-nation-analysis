@@ -82,6 +82,10 @@ The generated `output/report.xlsx` contains five sheets:
 | **Nation Comparison** | Attribute and OVR comparison across all nations |
 | **Player Data** | Full filtered dataset with auto-filter |
 
+## Screenshot
+
+![Excel report — Summary sheet](screenshot.png)
+
 ## Tech stack
 
 - Python 3.13
