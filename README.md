@@ -19,7 +19,7 @@ nation and any set of comparison nations available in the dataset.
 ## Project structure
 
 ```
-fifa-ecuador-analysis/
+fifa-nation-analysis/
 ├── data/
 │   ├── male_players.csv        # Kaggle EA FC dataset (download manually, not committed)
 │   └── nations_updated.csv     # Scraped + merged dataset (generated, not committed)
